@@ -159,7 +159,7 @@ def export(origin: str = "real", include_files: bool = True, db: Session = Depen
                         pass
         z.writestr("manifest.json", json.dumps(manifest, indent=1))
     buf.seek(0)
-    name = f"career-intelligence-export-{origin}-{utcnow().strftime('%Y%m%d-%H%M')}.zip"
+    name = f"prep-loop-export-{origin}-{utcnow().strftime('%Y%m%d-%H%M')}.zip"
     return StreamingResponse(buf, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
@@ -170,7 +170,7 @@ def backup():
     if not url.startswith("sqlite:///"):
         raise HTTPException(400, "Backup endpoint supports SQLite only; use pg_dump for PostgreSQL")
     src_path = url.replace("sqlite:///", "")
-    dest = config.settings.backup_dir / f"career_intelligence-{utcnow().strftime('%Y%m%d-%H%M%S')}.db"
+    dest = config.settings.backup_dir / f"prep_loop-{utcnow().strftime('%Y%m%d-%H%M%S')}.db"
     src = sqlite3.connect(src_path)
     dst = sqlite3.connect(dest)
     with dst:

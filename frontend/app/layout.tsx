@@ -7,7 +7,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Career Intelligence System",
+  title: "Prep Loop",
   description: "Personal AI career knowledge, interview intelligence and adaptive practice",
 };
 

@@ -1,4 +1,4 @@
-# Career Intelligence System
+# Prep Loop
 
 An open-source, **local-first** interview coach. Log your interviews, see every answer you ever gave to the same
 question, turn your experience into a case bank, and drill with flashcards and Socratic practice — with optional AI
@@ -24,7 +24,7 @@ feedback from **your own** Claude or OpenAI API key.
 Requirements: Python 3.11+, Node.js 20+.
 
 ```bash
-git clone https://github.com/luckin1212-byte/career-intelligence.git && cd career-intelligence
+git clone https://github.com/luckin1212-byte/prep-loop.git && cd prep-loop
 cp .env.example .env                       # optional: then add your key (next line)
 ./backend/scripts/set_api_key.sh           # optional: paste an Anthropic key (hidden input, saved to .env)
 ./start.sh                                 # installs deps on first run, starts :8000 + :3000

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Paste your Anthropic API key (hidden input) and store it in career-intelligence/.env (chmod 600, git-ignored).
+# Paste your Anthropic API key (hidden input) and store it in the project .env (chmod 600, git-ignored).
 cd "$(dirname "$0")/../.." || exit 1
 [ -f .env ] || cp .env.example .env
 print -n "Paste your Anthropic API key (input hidden), then press Enter: "

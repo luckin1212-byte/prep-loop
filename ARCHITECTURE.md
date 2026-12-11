@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-career-intelligence/
+prep-loop/
 ├── backend/                 FastAPI + SQLAlchemy (Python)
 │   ├── app/
 │   │   ├── main.py          app, lifespan (create schema → migrate → seed once), routers

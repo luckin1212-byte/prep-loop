@@ -54,7 +54,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Career Intelligence System API", version="1.0.0", lifespan=lifespan,
+app = FastAPI(title="Prep Loop API", version="1.0.0", lifespan=lifespan,
               description="Local-first personal career knowledge, interview intelligence and practice platform.")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
