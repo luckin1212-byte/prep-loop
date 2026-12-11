@@ -1,0 +1,19 @@
+# secrets & personal data — never commit
+.env
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# node
+frontend/node_modules/
+frontend/.next/
+frontend/next-env.d.ts
+
+.DS_Store
