@@ -5,7 +5,7 @@ import { api, qs } from "@/lib/api";
 import { useApi, useEffectiveOrigin, useLang, useOrigin } from "@/lib/hooks";
 import { VoiceInput } from "@/components/VoiceInput";
 import { CompanyDot } from "@/components/CaseColors";
-import { ErrorBox, Loading } from "@/components/ui";
+import { ErrorBox, Loading, Markdown } from "@/components/ui";
 
 type Card = { question_id: string; text: string; group: string | null; category: string; times_asked: number; companies: string[];
   prepared: boolean; new: boolean; next_review: string | null; last_rating: string | null; reviews: number };
@@ -157,7 +157,7 @@ export default function Flashcards() {
                 {coach.loading && !coach.data ? <Loading /> : ref ? (
                   <>
                     <div className="mb-1 text-xs font-semibold text-green-800">{ref.label}</div>
-                    <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{ref.text}</p>
+                    <div className="text-[15px] leading-relaxed"><Markdown text={ref.text} /></div>
                   </>
                 ) : <p className="text-sm text-muted">No reference answer yet. Open the full page and write a practice answer.</p>}
               </div>
@@ -181,7 +181,7 @@ export default function Flashcards() {
 }
 
 function Extras({ c, usedText }: { c: any; usedText?: string }) {
-  const notes = c.past.flatMap((p: any) => p.review_notes.map((n: any) => ({ ...n, company: p.company }))).filter((n: any) => n.text !== usedText);
+  const notes = c.past.flatMap((p: any) => p.review_notes.map((n: any) => ({ ...n, company: p.company }))).filter((n: any) => n.text !== usedText && n.type !== "ai_improved");
   const pastAns = c.past.filter((p: any) => p.answer && p.answer !== usedText);
   const fus = c.past.flatMap((p: any) => p.follow_ups);
   if (!notes.length && !pastAns.length && !fus.length) return null;
@@ -190,7 +190,7 @@ function Extras({ c, usedText }: { c: any; usedText?: string }) {
       {notes.length > 0 && (
         <details className="rounded-xl border border-amber-200 bg-amber-50/60 p-3" open>
           <summary className="cursor-pointer text-xs font-semibold text-amber-800">Review notes ({notes.length})</summary>
-          {notes.map((n: any, k: number) => <div key={k} className="mt-2"><div className="text-xs text-amber-800">{n.label}</div><p className="whitespace-pre-wrap">{n.text}</p></div>)}
+          {notes.map((n: any, k: number) => <div key={k} className="mt-2"><div className="text-xs text-amber-800">{n.label}</div><Markdown text={n.text} /></div>)}
         </details>
       )}
       {pastAns.length > 0 && (

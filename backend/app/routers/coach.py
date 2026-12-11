@@ -39,7 +39,7 @@ def _history(db: Session, q: Question) -> dict:
             "instance_id": inst.id, "interview_id": iv.id, "company": iv.company_name, "stage": iv.stage, "language": iv.language,
             "date": iv.interview_date.isoformat() if iv.interview_date else None, "is_follow_up": inst.is_follow_up,
             "question": inst.original_text, "answer": orig.text if orig else None, "answer_label": orig.label if orig else None,
-            "review_notes": [{"label": a.label, "text": a.text} for a in answers if a.version_type in ("external_review", "ai_improved")],
+            "review_notes": [{"label": a.label, "text": a.text, "type": a.version_type} for a in answers if a.version_type in ("external_review", "ai_improved")],
             "follow_ups": [{"question": f.original_text,
                             "answer": (lambda a: a.text if a else None)(db.query(AnswerVersion).filter_by(instance_id=f.id, version_type="original").first())}
                            for f in db.query(InterviewQuestionInstance).filter_by(parent_instance_id=inst.id).order_by(InterviewQuestionInstance.order_index)],
@@ -111,8 +111,8 @@ def recommend(qid: str, data: dict = Body(default={}), db: Session = Depends(get
         text = (base.get("text") or base.get("answer")) if base else ""
         res = {"generator": "offline", "recommended_answer": text,
                "base_from": (base.get("label") or base.get("answer_label") or "past answer") if base else None,
-               "what_improved": [], "keep": [f"{n['label']}: {n['text'][:400]}" for n in reviews if n is not base and _is_praise(n)], "likely_follow_ups": [f["question"] for p in h["past"] for f in p["follow_ups"]],
-               "avoid": [f"{n['label']}: {n['text'][:400]}" for n in reviews if n is not base and not _is_praise(n)], "missing_facts": []}
+               "what_improved": [], "keep": [f"{n['label']}: {n['text'][:400]}" for n in reviews if n is not base and n.get("type") == "external_review" and _is_praise(n)], "likely_follow_ups": [f["question"] for p in h["past"] for f in p["follow_ups"]],
+               "avoid": [f"{n['label']}: {n['text'][:400]}" for n in reviews if n is not base and n.get("type") == "external_review" and not _is_praise(n)], "missing_facts": []}
     a = AnswerVersion(question_id=q.id, version_type="recommended", label=f"Recommended answer · {res['generator']}", text=text,
                       evaluation=dumps(res), evaluator=res["generator"], data_origin=q.data_origin)
     db.add(a)

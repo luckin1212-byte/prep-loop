@@ -9,6 +9,16 @@ feedback from **your own** Claude or OpenAI API key.
   scored and rewritten using only your own records. Every AI call is logged and labelled *local* vs *external*.
 - **Practice out loud.** Answer by voice with your browser's built-in speech recognition (no AI tokens), then compare with your past answers.
 
+## Screenshots
+
+<p align="center"><img src="docs/screenshots/1-question.png" alt="Per-question coach: recommended answer built from your past answers, with likely follow-ups" width="900"></p>
+
+| Flashcards | Review by question | Case bank |
+|---|---|---|
+| ![Flashcard flipped to the reference answer with spaced-repetition ratings](docs/screenshots/2-flashcard.png) | ![Similar questions grouped with recurring weaknesses and scores](docs/screenshots/3-review.png) | ![Case bank grouped by company with verification status](docs/screenshots/4-cases.png) |
+
+<sub>All screenshots use the built-in fictional demo data.</sub>
+
 ## Quick start
 
 Requirements: Python 3.11+, Node.js 20+.

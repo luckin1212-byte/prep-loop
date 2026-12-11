@@ -7,7 +7,7 @@ import { useApi } from "@/lib/hooks";
 import { EvaluationView } from "@/components/Review";
 import { VoiceInput } from "@/components/VoiceInput";
 import { CompanyDot, companyColor, tint } from "@/components/CaseColors";
-import { Badge, Button, Card, ErrorBox, Loading, Textarea, fmtDate } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Loading, Markdown, Textarea, fmtDate } from "@/components/ui";
 
 const Section = ({ n, title, hint, children, color }: { n: string; title: string; hint?: string; children: React.ReactNode; color: string }) => (
   <section className="rounded-2xl border p-4" style={{ borderColor: tint(color, 0.35), background: tint(color, 0.04) }}>
@@ -101,7 +101,7 @@ export default function QuestionDetail() {
               {recEv.base_from && <span>· Based on: {recEv.base_from}</span>}
               {data.recommended.length > 1 && <span>· {data.recommended.length} versions, older ones kept</span>}
             </div>
-            <div className="rounded-xl border border-green-200 bg-white p-4 text-[15px] leading-relaxed whitespace-pre-wrap">{rec.text || "(no source answer available)"}</div>
+            <div className="rounded-xl border border-green-200 bg-white p-4 text-[15px] leading-relaxed">{rec.text ? <Markdown text={rec.text} /> : "(no source answer available)"}</div>
             <div className="grid gap-3 md:grid-cols-2">
               <List title="✅ Better than your past answers because" items={recEv.what_improved} tone="#16a34a" />
               <List title="👍 What you did well — keep it" items={recEv.keep} tone="#0284c7" />
