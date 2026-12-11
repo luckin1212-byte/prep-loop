@@ -85,17 +85,15 @@ def recommend(qid: str, data: dict = Body(default={}), db: Session = Depends(get
     """Build a recommended answer summary from everything you have for this question. Never overwrites earlier ones."""
     q = db.get(Question, qid) or _404()
     h = _history(db, q)
-    lang = data.get("lang") or q.language or detect(q.text)
-    out_lang = "Chinese (简体中文)" if lang == "zh" else "English"
     material = _material(db, q, h)
     if not material.strip():
-        raise HTTPException(400, "这道题还没有任何回答、准备稿或复盘，先写一个练习回答。")
+        raise HTTPException(400, "This question has no answers, prep notes or review notes yet. Write a practice answer first.")
     res, gen = tasks._try_llm(
         "recommend_answer",
         "You are an interview coach. You turn a candidate's own past answers, review notes and prep drafts into one recommended answer.\n"
         + tasks.EVIDENCE_RULES + "\n- Conflicting numbers in the material: do not pick one; write [CHECK: a vs b].",
-        f"Question: {q.text}\nWrite everything in {out_lang}. "
-        f"{'Chinese interviews probe details: include data definitions, why this approach, alternatives considered, what I personally did.' if lang == 'zh' else 'English interviews are behavioral: STAR, result early, clear I, 60–90 seconds.'}\n\n"
+        f"Question: {q.text}\nWrite everything in English. "
+        "Structure: STAR, result early, a clear 'I', 60–90 seconds spoken; be ready for detail probes (metric definitions, why this approach, alternatives, what I personally did).\n\n"
         f"MATERIAL:\n{material}\n\nReturn JSON: {{\"recommended_answer\": str (interview-ready, spoken style), "
         "\"what_improved\": [str] (what is better than past answers and why), \"keep\": [str] (what worked before), "
         "\"avoid\": [str] (mistakes from past answers/reviews), \"likely_follow_ups\": [str], \"missing_facts\": [str]}",
@@ -107,15 +105,15 @@ def recommend(qid: str, data: dict = Body(default={}), db: Session = Depends(get
     else:
         # offline: collect, don't rewrite
         reviews = [n for p in h["past"] for n in p["review_notes"]]
-        base = (next((n for n in reversed(reviews) if "优化" in (n["label"] or "") or "optim" in (n["label"] or "").lower()), None)
+        base = (next((n for n in reversed(reviews) if any(k in (n["label"] or "").lower() for k in ("optim", "improv", "better version"))), None)
                 or (h["practice"][-1] if h["practice"] else None) or (h["prep"][-1] if h["prep"] else None)
                 or next((p for p in reversed(h["past"]) if p["answer"]), None))
         text = (base.get("text") or base.get("answer")) if base else ""
         res = {"generator": "offline", "recommended_answer": text,
-               "base_from": (base.get("label") or base.get("answer_label") or "过往回答") if base else None,
-               "what_improved": [], "keep": [f"{n['label']}：{n['text'][:400]}" for n in reviews if n is not base and _is_praise(n)], "likely_follow_ups": [f["question"] for p in h["past"] for f in p["follow_ups"]],
-               "avoid": [f"{n['label']}：{n['text'][:400]}" for n in reviews if n is not base and not _is_praise(n)], "missing_facts": []}
-    a = AnswerVersion(question_id=q.id, version_type="recommended", label=f"推荐答案 · {res['generator']}", text=text,
+               "base_from": (base.get("label") or base.get("answer_label") or "past answer") if base else None,
+               "what_improved": [], "keep": [f"{n['label']}: {n['text'][:400]}" for n in reviews if n is not base and _is_praise(n)], "likely_follow_ups": [f["question"] for p in h["past"] for f in p["follow_ups"]],
+               "avoid": [f"{n['label']}: {n['text'][:400]}" for n in reviews if n is not base and not _is_praise(n)], "missing_facts": []}
+    a = AnswerVersion(question_id=q.id, version_type="recommended", label=f"Recommended answer · {res['generator']}", text=text,
                       evaluation=dumps(res), evaluator=res["generator"], data_origin=q.data_origin)
     db.add(a)
     db.commit()
@@ -129,14 +127,14 @@ def practice(qid: str, data: dict = Body(...), db: Session = Depends(get_db)):
     text = (data.get("text") or "").strip()
     if not text:
         raise HTTPException(400, "Empty answer")
-    a = AnswerVersion(question_id=q.id, version_type="practice", label=f"练习回答{'（语音）' if data.get('voice') else ''}", text=text,
+    a = AnswerVersion(question_id=q.id, version_type="practice", label=f"Practice answer{' (voice)' if data.get('voice') else ''}", text=text,
                       data_origin=q.data_origin)
     db.add(a)
     db.flush()
     feedback = None
     if data.get("evaluate", True) and providers.get_llm():
         ev = svc.evidence_for(db, q.text, q.data_origin)
-        lang = data.get("lang") or ("en" if (q.language or "").startswith("en") else "zh")
+        lang = "en"
         mine = (db.query(AnswerVersion).filter(AnswerVersion.question_id == q.id, AnswerVersion.id != a.id,
                                                AnswerVersion.version_type.in_(("original", "external_review", "prep", "practice")))
                 .order_by(AnswerVersion.created_at.desc()).limit(6).all())
@@ -161,7 +159,7 @@ def delete_answer(aid: str, db: Session = Depends(get_db)):
 
 
 def _is_praise(n: dict) -> bool:
-    return any(k in (n["label"] or "").lower() for k in ("做得好", "好的地方", "亮点", "strength", "what went well"))
+    return any(k in (n["label"] or "").lower() for k in ("strength", "what went well", "did well"))
 
 
 def _404():

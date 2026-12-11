@@ -113,7 +113,7 @@ REVIEW_INTERVALS = {"weak": 1, "needs_improvement": 2.5, "good": 6, "strong": 14
 
 # Keyword hints for offline classification. Lower-case substrings.
 SUBCATEGORY_KEYWORDS: dict[tuple[str, str], list[str]] = {
-    ("General", "Self Introduction"): ["introduce yourself", "walk me through your resume", "about yourself", "自我介绍"],
+    ("General", "Self Introduction"): ["introduce yourself", "walk me through your resume", "about yourself"],
     ("General", "Why This Company"): ["why this company", "why do you want to work", "why us", "why join"],
     ("General", "Why This Role"): ["why this role", "why product", "why marketing", "why growth", "why this position"],
     ("General", "Career Goals"): ["five years", "5 years", "career goal", "long-term"],

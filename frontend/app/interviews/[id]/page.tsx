@@ -48,18 +48,18 @@ export default function InterviewDetail() {
   const fups = (pid: string) => data.questions.filter((q: any) => q.parent_instance_id === pid);
   const segments = data.transcript?.segments || [];
 
-  const pending = data.notes?.includes("[auto-import 待确认]");
+  const pending = data.notes?.includes("[auto-import: needs review]");
   return (
     <div>
       {pending && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
-          <span className="font-semibold text-amber-900">Granola 自动导入 · 待确认</span>
-          <span className="text-amber-900/80">请检查公司、轮次和问题切分是否正确。</span>
+          <span className="font-semibold text-amber-900">Auto-imported · needs review</span>
+          <span className="text-amber-900/80">Check that the company, round and question split are correct.</span>
           <Button size="sm" variant="primary" onClick={async () => {
-            await api.patch(`/interviews/${id}`, { notes: data.notes.replace(/\n?\[auto-import 待确认\][^\n]*/, "") });
+            await api.patch(`/interviews/${id}`, { notes: data.notes.replace(/\n?\[auto-import: needs review\][^\n]*/, "") });
             reload();
-          }}>确认无误</Button>
-          <span className="text-xs text-amber-900/70">不是面试或有错 → 用右上角 Delete 删掉</span>
+          }}>Looks right</Button>
+          <span className="text-xs text-amber-900/70">Not an interview or wrong? Use Delete (top right).</span>
         </div>
       )}
       <PageHeader

@@ -1,4 +1,4 @@
-"""Import one Granola interview from a JSON spec as REAL data. Used by the daily "Granola → 面试记录" scheduled task.
+"""Import one Granola interview from a JSON spec as REAL data. Can be driven by a scheduled agent that reads your Granola notes.
 
     cd backend && .venv/bin/python scripts/import_granola.py --groups                      # list existing question groups
     cd backend && .venv/bin/python scripts/import_granola.py --imported                    # Granola IDs already imported
@@ -7,11 +7,11 @@
 Spec (JSON):
 {
   "source": {"granola_id": "not_…", "url": "…", "title": "…", "date": "YYYY-MM-DD", "total_chars": 8768},
-  "interview": {"company_name": "…", "position": "…", "stage": "一面（HR）", "language": "zh|en|mixed",
+  "interview": {"company_name": "…", "position": "…", "stage": "Round 1 (HR)", "language": "en",
                 "interviewer": "…", "industry": "…", "job_function": "…"},
   "transcript": "<verbatim Granola transcript, exactly as returned>",
   "summary": "<Granola AI summary, optional>",
-  "qa": [{"q_turns": [0], "q_from": "请你先做个简单的自我介绍吧。", "a_turns": [1, 2],
+  "qa": [{"q_turns": [0], "q_from": "Tell me about yourself.", "a_turns": [1, 2],
           "group": "<exact existing group name or null>", "case": "<exact case title or null>",
           "clar_turns": [], "fus": [{"q_turns": [5], "a_turns": [6]}]}],
   "discrepancies": ["…"],
@@ -21,7 +21,7 @@ Turns are the transcript split on blank lines, numbered from 0. q_from (optional
 turns; the question starts there (to drop small talk before it). Text is never reworded: everything is cut from the transcript.
 
 Safety: offline (local AI), DB backup first, refuses duplicates (marker [import:granola:<id>]), checks the transcript length against
-total_chars, keeps every existing question group exactly as it was, never scores anything. Auto imports are marked 待确认.
+total_chars, keeps every existing question group exactly as it was, never scores anything. Auto imports are marked "needs review" in the app.
 """
 from __future__ import annotations
 
@@ -44,9 +44,23 @@ from app.services import indexing  # noqa: E402
 from app.services import interviews as svc  # noqa: E402
 
 ORIGIN = "real"
-FILLER = {"嗯。", "嗯", "对。", "嗯，对的。", "那。", "我们。", "Mm-hmm.", "Yeah.", "Okay.", "Uh-huh.", "Right."}
-PENDING = "[auto-import 待确认]"
+FILLER = {"Mm-hmm.", "Mhm.", "Yeah.", "Okay.", "Uh-huh.", "Right.", "Sure.", "Got it."}
+PENDING = "[auto-import: needs review]"
 MARK = "[import:granola:{}]"
+
+
+def backup() -> Path:
+    """Copy the SQLite database to data/backups/ before writing."""
+    import sqlite3
+    from datetime import datetime
+    from app.db import engine
+    db_path = Path(engine.url.database)
+    dst = db_path.parent / "backups" / f"before_import_{datetime.now():%Y%m%d_%H%M%S}.db"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    src, out = sqlite3.connect(db_path), sqlite3.connect(dst)
+    src.backup(out)
+    out.close(), src.close()
+    return dst
 
 
 def fail(msg: str):
@@ -110,16 +124,15 @@ def run(path: Path, dry: bool):
                 print("   ↳", f["question"][:60], "|", (f["answer"] or "—")[:40].replace("\n", " / "))
         return
 
-    from import_materials import backup
     print("backup:", backup())
     before = {x.id: x.cluster_id for x in db.query(Question).filter_by(data_origin=ORIGIN)}
-    notes = [f"从 Granola 导入（逐字转写，可能含语音识别错误）。", f"Granola 笔记：{src.get('url', '')}"]
+    notes = ["Imported from Granola (verbatim transcript; may contain speech-recognition errors).", f"Granola note: {src.get('url', '')}"]
     if spec.get("discrepancies"):
-        notes += ["", "⚠️ 数字不一致（保留原话，未自动选择）："] + [f"- {d}" for d in spec["discrepancies"]]
+        notes += ["", "⚠️ Conflicting figures (kept as said, none chosen automatically):"] + [f"- {d}" for d in spec["discrepancies"]]
     if spec.get("auto"):
-        notes += ["", f"{PENDING} 由每日 Granola 任务自动导入：请检查公司 / 轮次 / 问题切分，确认后点「确认」。"]
+        notes += ["", f"{PENDING} Imported automatically: check the company, round and question split, then click “Looks right”."]
     notes += ["", marker]
-    summary = f"（Granola AI 摘要，非逐字，仅供参考）\n{spec['summary']}" if spec.get("summary") else None
+    summary = f"(Granola AI summary — not verbatim, for reference only)\n{spec['summary']}" if spec.get("summary") else None
     iv = Interview(data_origin=ORIGIN, interview_date=date.fromisoformat(src["date"]), notes="\n".join(notes), summary=summary,
                    outcome="pending", **{k: ivs.get(k) for k in ("company_name", "position", "stage", "language", "interviewer",
                                                                   "industry", "job_function")})
@@ -131,7 +144,7 @@ def run(path: Path, dry: bool):
     iv.company_id = co.id
     db.add(iv)
     db.flush()
-    tv = svc.add_transcript(db, iv, spec["transcript"], None, "granola", note=f"Granola 逐字转写 · {src.get('title', '')}")
+    tv = svc.add_transcript(db, iv, spec["transcript"], None, "granola", note=f"Granola transcript · {src.get('title', '')}")
     tv.structured_qa = dumps(items)
     db.flush()
     svc.process_interview(db, iv)  # commits; offline; no evaluation
@@ -157,7 +170,7 @@ def run(path: Path, dry: bool):
     for inst in insts:
         a = db.query(AnswerVersion).filter_by(instance_id=inst.id, version_type="original").first()
         if a:
-            a.label = "Granola 逐字转写（含识别错误）"
+            a.label = "Granola transcript (may contain recognition errors)"
         indexing.index_question(db, db.get(Question, inst.question_id))
     db.commit()
     n_main = sum(1 for i in insts if not i.is_follow_up)

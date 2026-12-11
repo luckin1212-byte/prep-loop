@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, qs } from "@/lib/api";
-import { LANG_LABEL, useApi, useLang, useOrigin } from "@/lib/hooks";
+import { useApi, useEffectiveOrigin, useLang, useOrigin } from "@/lib/hooks";
 import { VoiceInput } from "@/components/VoiceInput";
 import { CompanyDot } from "@/components/CaseColors";
 import { ErrorBox, Loading } from "@/components/ui";
@@ -11,27 +11,27 @@ type Card = { question_id: string; text: string; group: string | null; category:
   prepared: boolean; new: boolean; next_review: string | null; last_rating: string | null; reviews: number };
 
 const SCOPES = [
-  { key: "due", label: "今天该复习" },
-  { key: "asked", label: "只看被问过的" },
-  { key: "all", label: "全部" },
+  { key: "due", label: "Due today" },
+  { key: "asked", label: "Asked in interviews" },
+  { key: "all", label: "All" },
 ];
 const RATINGS = [
-  { key: "again", label: "没答上", hint: "10 分钟后再来", cls: "bg-red-50 text-red-700 border-red-200" },
-  { key: "hard", label: "模糊", hint: "明天", cls: "bg-amber-50 text-amber-800 border-amber-200" },
-  { key: "good", label: "答上了", hint: "几天后", cls: "bg-green-50 text-green-700 border-green-200" },
-  { key: "easy", label: "很熟", hint: "更久以后", cls: "bg-sky-50 text-sky-700 border-sky-200" },
+  { key: "again", label: "Missed", hint: "again in 10 min", cls: "bg-red-50 text-red-700 border-red-200" },
+  { key: "hard", label: "Shaky", hint: "tomorrow", cls: "bg-amber-50 text-amber-800 border-amber-200" },
+  { key: "good", label: "Got it", hint: "in a few days", cls: "bg-green-50 text-green-700 border-green-200" },
+  { key: "easy", label: "Easy", hint: "much later", cls: "bg-sky-50 text-sky-700 border-sky-200" },
 ];
 
 /** Best reference answer for the back of the card, from what already exists — nothing generated here. */
 function reference(c: any): { label: string; text: string } | null {
-  if (c.recommended?.[0]?.text) return { label: "推荐答案", text: c.recommended[0].text };
+  if (c.recommended?.[0]?.text) return { label: "Recommended answer", text: c.recommended[0].text };
   const notes = c.past.flatMap((p: any) => p.review_notes);
-  const opt = [...notes].reverse().find((n: any) => /优化|optim/i.test(n.label || ""));
+  const opt = [...notes].reverse().find((n: any) => /optim|improv/i.test(n.label || ""));
   if (opt) return { label: opt.label, text: opt.text };
-  if (c.practice.length) return { label: "你上次的练习", text: c.practice[c.practice.length - 1].text };
-  if (c.prep.length) return { label: c.prep[c.prep.length - 1].label || "准备稿", text: c.prep[c.prep.length - 1].text };
+  if (c.practice.length) return { label: "Your last practice", text: c.practice[c.practice.length - 1].text };
+  if (c.prep.length) return { label: c.prep[c.prep.length - 1].label || "Prep notes", text: c.prep[c.prep.length - 1].text };
   const past = [...c.past].reverse().find((p: any) => p.answer);
-  if (past) return { label: `面试时的回答 · ${past.company}`, text: past.answer };
+  if (past) return { label: `Your interview answer · ${past.company}`, text: past.answer };
   return null;
 }
 
@@ -39,7 +39,8 @@ export default function Flashcards() {
   const { origin } = useOrigin();
   const { lang } = useLang();
   const [scope, setScope] = useState("due");
-  const deck = useApi<Card[]>(`/flashcards${qs({ origin: origin === "all" ? "real" : origin, lang, scope })}`);
+  const eff = useEffectiveOrigin();
+  const deck = useApi<Card[]>(eff ? `/flashcards${qs({ origin: eff, lang, scope })}` : null);
   const [queue, setQueue] = useState<Card[]>([]);
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -91,23 +92,23 @@ export default function Flashcards() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-xl font-semibold">刷题卡片 <span className="text-sm font-normal text-muted">· {LANG_LABEL[lang]}</span></h1>
+        <h1 className="mr-auto text-xl font-semibold">Flashcards</h1>
         <div className="flex rounded-lg bg-[#f1f0ec] p-0.5 text-xs">
           {SCOPES.map((s) => (
             <button key={s.key} onClick={() => setScope(s.key)} className={`rounded-md px-2.5 py-1 ${scope === s.key ? "bg-surface font-semibold shadow-sm" : "text-muted"}`}>{s.label}</button>
           ))}
         </div>
-        <label className="flex items-center gap-1 text-xs text-muted"><input type="checkbox" checked={shuffle} onChange={(e) => setShuffle(e.target.checked)} />打乱</label>
+        <label className="flex items-center gap-1 text-xs text-muted"><input type="checkbox" checked={shuffle} onChange={(e) => setShuffle(e.target.checked)} />Shuffle</label>
       </div>
 
       {deck.loading && !deck.data ? <Loading /> : deck.error ? <ErrorBox error={deck.error} /> : !card ? (
         <div className="rounded-2xl border border-border bg-surface p-8 text-center">
           <div className="text-4xl">🎉</div>
-          <p className="mt-2 font-semibold">{total ? `这一轮刷完了：${reviewed} 张` : scope === "due" ? "今天没有要复习的卡片" : "没有卡片"}</p>
+          <p className="mt-2 font-semibold">{total ? `Round complete: ${reviewed} cards` : scope === "due" ? "Nothing due today" : "No cards"}</p>
           {reviewed > 0 && <p className="mt-1 text-sm text-muted">{RATINGS.map((r) => `${r.label} ${done[r.key] || 0}`).join(" · ")}</p>}
           <div className="mt-4 flex justify-center gap-2">
-            {scope === "due" && <button onClick={() => setScope("all")} className="rounded-lg border border-border px-3 py-1.5 text-sm">刷全部卡片</button>}
-            <button onClick={() => deck.reload()} className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white">重新开始</button>
+            {scope === "due" && <button onClick={() => setScope("all")} className="rounded-lg border border-border px-3 py-1.5 text-sm">Review all cards</button>}
+            <button onClick={() => deck.reload()} className="rounded-lg bg-accent px-3 py-1.5 text-sm text-white">Start over</button>
           </div>
         </div>
       ) : (
@@ -120,25 +121,25 @@ export default function Flashcards() {
           {/* front */}
           <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
             <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-              {card.new ? <span className="rounded-full bg-blue-50 px-2 py-0.5 text-blue-700">新卡</span> : <span>上次：{RATINGS.find((r) => r.key === card.last_rating)?.label || card.last_rating}</span>}
-              {card.times_asked > 0 ? <span>· 被问过 {card.times_asked} 次</span> : <span>· 准备题</span>}
+              {card.new ? <span className="rounded-full bg-blue-50 px-2 py-0.5 text-blue-700">New</span> : <span>Last: {RATINGS.find((r) => r.key === card.last_rating)?.label || card.last_rating}</span>}
+              {card.times_asked > 0 ? <span>· asked {card.times_asked}×</span> : <span>· prep only</span>}
               {card.companies.slice(0, 4).map((c) => <span key={c} className="inline-flex items-center gap-1"><CompanyDot name={c} size={14} />{c}</span>)}
             </div>
             <p className="text-lg font-semibold leading-relaxed">{card.text}</p>
-            {card.group && card.group !== card.text && <p className="mt-1 text-xs text-muted">题组：{card.group}</p>}
+            {card.group && card.group !== card.text && <p className="mt-1 text-xs text-muted">Group: {card.group}</p>}
 
             {!flipped && (
               <div className="mt-4 space-y-3">
                 {answerOpen ? (
                   <>
-                    <VoiceInput defaultLang={lang === "en" ? "en" : "zh"} onText={(t) => { setVoiceUsed(true); setDraft((d) => (d ? d + " " : "") + t.trim()); }} />
-                    <textarea rows={4} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="说或写你的回答（会存成一次练习）…"
+                    <VoiceInput onText={(t) => { setVoiceUsed(true); setDraft((d) => (d ? d + " " : "") + t.trim()); }} />
+                    <textarea rows={4} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Say or type your answer (saved as a practice attempt)…"
                       className="w-full rounded-lg border border-border bg-background p-2 text-sm outline-none focus:border-accent" />
                   </>
                 ) : (
-                  <button onClick={() => setAnswerOpen(true)} className="text-sm text-accent">🎙 录下 / 写下我的回答（可选）</button>
+                  <button onClick={() => setAnswerOpen(true)} className="text-sm text-accent">🎙 Record or type my answer (optional)</button>
                 )}
-                <button onClick={flip} className="w-full rounded-xl bg-accent py-3 text-base font-semibold text-white">翻卡看答案 <span className="hidden text-xs opacity-70 md:inline">（空格）</span></button>
+                <button onClick={flip} className="w-full rounded-xl bg-accent py-3 text-base font-semibold text-white">Flip to see answer <span className="hidden text-xs opacity-70 md:inline">(space)</span></button>
               </div>
             )}
           </div>
@@ -148,7 +149,7 @@ export default function Flashcards() {
             <div className="space-y-3">
               {draft.trim() && (
                 <div className="rounded-2xl border border-border bg-surface p-4">
-                  <div className="mb-1 text-xs font-semibold text-muted">你刚才的回答（已存为练习）</div>
+                  <div className="mb-1 text-xs font-semibold text-muted">Your answer (saved as practice)</div>
                   <p className="whitespace-pre-wrap text-sm">{draft}</p>
                 </div>
               )}
@@ -158,10 +159,10 @@ export default function Flashcards() {
                     <div className="mb-1 text-xs font-semibold text-green-800">{ref.label}</div>
                     <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{ref.text}</p>
                   </>
-                ) : <p className="text-sm text-muted">这题还没有任何参考答案。去完整页面写一个练习回答吧。</p>}
+                ) : <p className="text-sm text-muted">No reference answer yet. Open the full page and write a practice answer.</p>}
               </div>
               {coach.data && <Extras c={coach.data} usedText={ref?.text} />}
-              <Link href={`/questions/${card.question_id}`} className="block text-right text-xs text-accent">完整页面（过往回答、推荐答案）→</Link>
+              <Link href={`/questions/${card.question_id}`} className="block text-right text-xs text-accent">Full page (past answers, recommended answer) →</Link>
 
               <div className="sticky bottom-20 grid grid-cols-4 gap-2 md:bottom-4">
                 {RATINGS.map((r, k) => (
@@ -188,19 +189,19 @@ function Extras({ c, usedText }: { c: any; usedText?: string }) {
     <div className="space-y-2 text-sm">
       {notes.length > 0 && (
         <details className="rounded-xl border border-amber-200 bg-amber-50/60 p-3" open>
-          <summary className="cursor-pointer text-xs font-semibold text-amber-800">复盘要点（{notes.length}）</summary>
+          <summary className="cursor-pointer text-xs font-semibold text-amber-800">Review notes ({notes.length})</summary>
           {notes.map((n: any, k: number) => <div key={k} className="mt-2"><div className="text-xs text-amber-800">{n.label}</div><p className="whitespace-pre-wrap">{n.text}</p></div>)}
         </details>
       )}
       {pastAns.length > 0 && (
         <details className="rounded-xl border border-border bg-surface p-3">
-          <summary className="cursor-pointer text-xs font-semibold text-muted">面试时你是怎么答的（{pastAns.length}）</summary>
+          <summary className="cursor-pointer text-xs font-semibold text-muted">How you answered in interviews ({pastAns.length})</summary>
           {pastAns.map((p: any) => <div key={p.instance_id} className="mt-2"><div className="text-xs text-muted">{p.company} · {p.stage}</div><p className="whitespace-pre-wrap">{p.answer}</p></div>)}
         </details>
       )}
       {fus.length > 0 && (
         <details className="rounded-xl border border-border bg-surface p-3">
-          <summary className="cursor-pointer text-xs font-semibold text-muted">可能的追问（{fus.length}）</summary>
+          <summary className="cursor-pointer text-xs font-semibold text-muted">Likely follow-ups ({fus.length})</summary>
           <ul className="mt-1 list-disc pl-5">{fus.map((f: any, k: number) => <li key={k}>{f.question}</li>)}</ul>
         </details>
       )}

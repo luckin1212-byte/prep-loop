@@ -4,20 +4,17 @@ An open-source, **local-first** interview coach. Log your interviews, see every 
 question, turn your experience into a case bank, and drill with flashcards and Socratic practice — with optional AI
 feedback from **your own** Claude or OpenAI API key.
 
-> 中文简介：一个开源、本地运行的面试复盘工具。记录面试、按题目汇总你每次的回答和改进、把经历整理成 case 库、
-> 用刷题卡片和练习模式复习。数据只存在你自己的电脑上；想要 AI 点评就填你自己的 API key（不填也能离线使用）。
-
 - **Your data stays on your machine.** SQLite database in `data/`, no accounts, no telemetry, no hosted backend.
 - **Bring your own key (optional).** Without a key an offline heuristic coach still works. With a key, answers get
   scored and rewritten using only your own records. Every AI call is logged and labelled *local* vs *external*.
-- **Chinese & English.** Questions, answers and voice dictation (browser speech recognition) in both languages.
+- **Practice out loud.** Answer by voice with your browser's built-in speech recognition (no AI tokens), then compare with your past answers.
 
 ## Quick start
 
 Requirements: Python 3.11+, Node.js 20+.
 
 ```bash
-git clone <this repo> career-intelligence && cd career-intelligence
+git clone https://github.com/luckin1212-byte/career-intelligence.git && cd career-intelligence
 cp .env.example .env                       # optional: then add your key (next line)
 ./backend/scripts/set_api_key.sh           # optional: paste an Anthropic key (hidden input, saved to .env)
 ./start.sh                                 # installs deps on first run, starts :8000 + :3000

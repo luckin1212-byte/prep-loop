@@ -72,8 +72,7 @@ export default function Session() {
       </div>
       {data.status !== "completed" && (
         <Card className="sticky bottom-4 mt-5 shadow-lg">
-          <VoiceInput key={turns.length} defaultLang={/[\u4e00-\u9fff]/.test(JSON.stringify(turns.slice(-1))) ? "zh" : "en"}
-            onText={(t) => setText((d) => (d ? d + (/[\u4e00-\u9fff]/.test(t) ? "" : " ") : "") + t.trim())} />
+          <VoiceInput key={turns.length} onText={(t) => setText((d) => (d ? d + " " : "") + t.trim())} />
           <Textarea
             className="mt-2"
             rows={inSocratic ? 3 : 7}

@@ -56,7 +56,7 @@ export function CaseForm({ initial, onSave, saving }: { initial?: any; onSave: (
         <Field label="Ownership type"><Select value={c.ownership_type || ""} onChange={set("ownership_type")} options={["individual", "team", "company"]} /></Field>
         <Field label="Verification status" hint="Only mark verified when a source supports it."><Select value={c.verification_status} onChange={set("verification_status")} options={["verified", "unverified", "requires_verification"]} /></Field>
       </div>
-      <Field label="标签 Tags（可多选）"><TagEditor value={c.tags || []} onChange={(tags) => setC({ ...c, tags })} /></Field>
+      <Field label="Tags (pick any)"><TagEditor value={c.tags || []} onChange={(tags) => setC({ ...c, tags })} /></Field>
       <Field label="Competencies demonstrated">
         <div className="flex flex-wrap gap-1.5">
           {(tax?.competencies || []).map((x: string) => (

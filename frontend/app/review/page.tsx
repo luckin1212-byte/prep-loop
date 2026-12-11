@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { qs } from "@/lib/api";
-import { LANG_LABEL, useApi, useLang, useOrigin } from "@/lib/hooks";
+import { useApi, useLang, useOrigin } from "@/lib/hooks";
 import { HitList } from "@/components/HitList";
 import { Badge, Card, Chips, DIM_LABELS, Empty, ErrorBox, Input, LinkButton, Loading, MasteryBadge, OriginBadge, Score, Select, cx, fmtDate } from "@/components/ui";
 
@@ -52,11 +52,9 @@ export default function ReviewByQuestion() {
     <div>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Review by question <span className="ml-1 rounded-md bg-[#e6f0fc] px-2 py-0.5 align-middle text-xs font-medium text-[#1c5cab]">{LANG_LABEL[lang]}</span></h1>
+          <h1 className="text-xl font-semibold tracking-tight">Review by question</h1>
           <p className="mt-1 text-sm text-muted">
-            {lang === "zh" ? "中文面试：重点看被追问的细节——数据口径、为什么这么做、备选方案、你个人做了什么。"
-              : lang === "en" ? "English interviews: mostly behavioral — check structure (STAR), a clear 'I', and a result in the first 30 seconds."
-              : "Similar questions from all your interviews are grouped together. Switch 中文 / English in the sidebar to review them separately."}
+            Similar questions from all your interviews are grouped together: see every answer you gave, your review notes and what to improve.
           </p>
         </div>
         <LinkButton href="/interviews/new">+ Add interview</LinkButton>
@@ -80,7 +78,7 @@ export default function ReviewByQuestion() {
                       className={cx("block w-full rounded-lg px-2.5 py-2 text-left", sel === g.key ? "bg-[#e6f0fc]" : "hover:bg-[#f6f5f2]")}>
                       <div className={cx("line-clamp-2 text-[13px]", sel === g.key && "font-medium text-[#1c5cab]")}>{g.name}</div>
                       <div className="mt-1 flex items-center gap-2 text-[11px] text-muted">
-                        {g.times_asked ? <span>asked ×{g.times_asked}</span> : <span className="text-[#8a6a1f]">仅准备，未被问到</span>}
+                        {g.times_asked ? <span>asked ×{g.times_asked}</span> : <span className="text-[#8a6a1f]">prepared, not asked yet</span>}
                         {g.variants > 1 && <span>{g.variants} wordings</span>}
                         <span className="ml-auto"><Score value={g.latest_score} /></span>
                       </div>
@@ -156,18 +154,18 @@ function GroupDetail({ gkey, lang }: { gkey: string; lang: string }) {
       <div>
         <h3 className="mb-2 mt-2 text-sm font-semibold">Every time it was asked</h3>
         <div className="space-y-3">
-          {d.asked.length === 0 && <p className="text-sm text-muted">在这个语言的面试里还没被问到过——下面是你为它准备的内容。</p>}
+          {d.asked.length === 0 && <p className="text-sm text-muted">Not asked in a logged interview yet — below is what you prepared for it.</p>}
           {d.asked.map((a: any, i: number) => <AskedCard key={i} a={a} />)}
         </div>
       </div>
 
       {d.prepared.length > 0 && (
-        <Card title={`我的准备稿 (${d.prepared.length})`} actions={<span className="text-xs text-muted">来自你的笔记，原文保留</span>}>
+        <Card title={`My prep notes (${d.prepared.length})`} actions={<span className="text-xs text-muted">from your notes, kept verbatim</span>}>
           <div className="space-y-3">
             {d.prepared.map((p: any) => (
               <div key={p.id} className="rounded-lg border border-border p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                  <Badge color="green">{p.label || "准备稿"}</Badge>
+                  <Badge color="green">{p.label || "Prep notes"}</Badge>
                   {p.question_text !== d.name && <span>for: {p.question_text}</span>}
                 </div>
                 <p className="whitespace-pre-wrap text-sm">{p.text}</p>
@@ -178,7 +176,7 @@ function GroupDetail({ gkey, lang }: { gkey: string; lang: string }) {
       )}
 
       {d.used_cases.length > 0 && (
-        <Card title="你在这道题里用过的 case">
+        <Card title="Cases you used for this question">
           <ul className="space-y-1 text-sm">
             {d.used_cases.map((c: any) => <li key={c.id}><Link href={`/cases/${c.id}`} className="text-accent hover:underline">{c.title}</Link> <span className="text-muted">· {c.company_name}</span></li>)}
           </ul>
@@ -208,7 +206,7 @@ function AskedCard({ a }: { a: any }) {
         <div className="text-sm">
           <Link href={`/interviews/${a.interview_id}`} className="font-medium hover:text-accent">{a.company}</Link>
           <span className="text-muted"> · {[a.position, a.stage, a.date && fmtDate(a.date)].filter(Boolean).join(" · ")}</span>{" "}
-          <Badge color={a.language === "zh" ? "amber" : "blue"}>{a.language === "zh" ? "中文" : a.language === "mixed" ? "中英" : "EN"}</Badge> <OriginBadge origin={a.data_origin} />
+          <OriginBadge origin={a.data_origin} />
         </div>
         <Score value={a.score} />
       </div>
@@ -247,7 +245,7 @@ function AskedCard({ a }: { a: any }) {
       )}
       {a.review_notes.length > 0 && (
         <details className="mt-3 rounded-lg border border-[#e9e3cf] bg-[#fbf9f2] p-3">
-          <summary className="cursor-pointer text-xs font-medium text-[#6b5a1f]">复盘笔记（来自你的文档）</summary>
+          <summary className="cursor-pointer text-xs font-medium text-[#6b5a1f]">Review notes (from your documents)</summary>
           {a.review_notes.map((n: any, i: number) => (
             <div key={i} className="mt-2">
               <div className="text-[11px] text-muted">{n.label}</div>

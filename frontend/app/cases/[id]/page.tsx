@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { useApi, useLang } from "@/lib/hooks";
+import { useApi } from "@/lib/hooks";
 import { CASE_SECTIONS, CaseForm, caseCompleteness } from "@/components/CaseForm";
 import { CompanyDot, TagEditor, companyColor, tint } from "@/components/CaseColors";
 import { Badge, Button, Card, Chips, ErrorBox, Input, LinkButton, Loading, OriginBadge, PageHeader, Tabs, Textarea, VerificationBadge } from "@/components/ui";
@@ -17,11 +17,7 @@ export default function CaseDetail() {
   const [draft, setDraft] = useState<any>({});
   const [saving, setSaving] = useState(false);
   const [story, setStory] = useState<any>({ title: "", angle: "", actions: "", results: "" });
-  const { lang } = useLang();
   const [view, setView] = useState("structure");
-  useEffect(() => {
-    setView(lang === "zh" ? "zh" : lang === "en" ? "en" : "structure");
-  }, [lang]);
   if (loading && !data) return <Loading />;
   if (error || !data) return <ErrorBox error={error} />;
   const comp = caseCompleteness(data);
@@ -62,14 +58,14 @@ export default function CaseDetail() {
       />
       <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3" style={{ borderColor: tint(companyColor(data.company_name), 0.4), background: tint(companyColor(data.company_name), 0.07) }}>
         <CompanyDot name={data.company_name} size={30} />
-        <div className="text-sm font-semibold" style={{ color: companyColor(data.company_name) }}>{data.company_name || "未填公司"}</div>
+        <div className="text-sm font-semibold" style={{ color: companyColor(data.company_name) }}>{data.company_name || "No company"}</div>
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-muted">标签</span>
+          <span className="text-xs text-muted">Tags</span>
           <TagEditor value={data.tags || []} onChange={async (tags) => { await api.patch(`/cases/${id}`, { tags }); reload(); }} />
         </div>
       </div>
-      <Tabs tabs={[{ key: "structure", label: "结构梳理 Structure" }, { key: "zh", label: "中文讲法 · 细节深挖" }, { key: "en", label: "English story · Behavioral" }]} active={view} onChange={setView} />
-      {view !== "structure" && <LangView lang={view as "zh" | "en"} data={data} id={id} reload={reload} />}
+      <Tabs tabs={[{ key: "structure", label: "Structure" }, { key: "story", label: "Interview story" }]} active={view} onChange={setView} />
+      {view === "story" && <StoryView data={data} id={id} reload={reload} />}
       {view === "structure" && (edit ? (
         <Card><CaseForm initial={data} onSave={async (c) => { await api.patch(`/cases/${id}`, c); setEdit(false); reload(); }} /></Card>
       ) : (
@@ -200,44 +196,42 @@ export default function CaseDetail() {
   );
 }
 
-const ZH_CHECKS = ["数字是绝对值还是相对值（百分点 vs 相对提升）？", "实验周期、样本量、是否显著？", "为什么这么做、考虑过哪些备选方案？", "你个人做了什么，团队做了什么？", "遇到的阻力 / 冲突，怎么解决的？", "如果重来一次会怎么改？"];
-const EN_TIPS = ["Lead with the result in one sentence, then STAR.", "Keep it to 60–90 seconds; let them pull details.", "Say “I” for your actions, “we” only for the team.", "End with what you learned or would repeat."];
+const EN_TIPS = ["Lead with the result in one sentence, then STAR.", "Keep it to 60–90 seconds; let them pull details.", "Say “I” for your actions, “we” only for the team.", "End with what you learned or would repeat.", "Know your numbers: absolute vs relative, time frame, sample size.", "Be ready for: why this approach, what alternatives, what you would change."];
 
-function LangView({ lang, data, id, reload }: { lang: "zh" | "en"; data: any; id: string; reload: () => void }) {
-  const field = lang === "zh" ? "story_zh" : "story_en";
+function StoryView({ data, id, reload }: { data: any; id: string; reload: () => void }) {
+  const field = "story_en";
   const [text, setText] = useState<string>(data[field] || "");
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   useEffect(() => setText(data[field] || ""), [data, field]);
-  const qs = (data.linked_questions || []).filter((q: any) => q.languages.includes(lang) || q.languages.includes("mixed"));
+  const qs = data.linked_questions || [];
   const nums = data.achievements || [];
   return (
     <div className="grid gap-5 lg:grid-cols-3">
       <div className="space-y-5 lg:col-span-2">
-        <Card title={lang === "zh" ? "中文讲法（你自己的版本）" : "English version (your own wording)"}
+        <Card title="How you tell it (your own wording)"
           actions={!editing && <button className="text-xs text-accent" onClick={() => setEditing(true)}>{text ? "Edit" : "Write"}</button>}>
           {editing ? (
             <div className="space-y-2">
-              <Textarea rows={14} value={text} onChange={(e) => setText(e.target.value)}
-                placeholder={lang === "zh" ? "用你自己的话写中文面试时怎么讲这个 case。" : "How you tell this story in an English interview."} />
+              <Textarea rows={14} value={text} onChange={(e) => setText(e.target.value)} placeholder="How you tell this story in an interview." />
               <div className="flex gap-2">
                 <Button size="sm" variant="primary" loading={saving} onClick={async () => { setSaving(true); try { await api.patch(`/cases/${id}`, { [field]: text }); setEditing(false); reload(); } finally { setSaving(false); } }}>Save</Button>
                 <Button size="sm" variant="ghost" onClick={() => { setText(data[field] || ""); setEditing(false); }}>Cancel</Button>
               </div>
             </div>
           ) : text ? <p className="whitespace-pre-wrap text-sm leading-relaxed">{text}</p> : (
-            <p className="text-sm text-muted">{lang === "zh" ? "你的材料里还没有这个 case 的中文讲法。" : "No English version in your materials yet."}</p>
+            <p className="text-sm text-muted">No interview version written yet.</p>
           )}
         </Card>
-        <Card title={lang === "zh" ? `中文面试里被问过的问题 / 追问 (${qs.length})` : `Questions this story was used for (${qs.length})`}>
-          {qs.length === 0 ? <p className="text-sm text-muted">{lang === "zh" ? "还没有关联到中文面试的问题。" : "Not linked to any English interview question yet."}</p> : (
+        <Card title={`Questions this story was used for (${qs.length})`}>
+          {qs.length === 0 ? <p className="text-sm text-muted">Not linked to any interview question yet.</p> : (
             <ul className="divide-y divide-border">
               {qs.map((q: any) => (
                 <li key={q.id} className="py-2.5 text-sm">
                   <div className="font-medium">{q.text}</div>
-                  {q.asked.filter((x: any) => x.language === lang || x.language === "mixed").map((x: any, i: number) => (
+                  {q.asked.map((x: any, i: number) => (
                     <div key={i} className="mt-1 text-xs text-muted">
-                      {x.is_follow_up ? "↳ 追问" : "问"} @ <Link className="text-accent" href={`/interviews/${x.interview_id}`}>{x.company}</Link>{x.stage ? ` · ${x.stage}` : ""}
+                      {x.is_follow_up ? "↳ Follow-up" : "Asked"} @ <Link className="text-accent" href={`/interviews/${x.interview_id}`}>{x.company}</Link>{x.stage ? ` · ${x.stage}` : ""}
                       {x.answer && <div className="mt-0.5 line-clamp-3 text-[#52514e]">{x.answer}</div>}
                     </div>
                   ))}
@@ -248,10 +242,10 @@ function LangView({ lang, data, id, reload }: { lang: "zh" | "en"; data: any; id
         </Card>
       </div>
       <div className="space-y-5">
-        <Card title={lang === "zh" ? "中文面试常追问（自查）" : "English delivery checklist"}>
-          <ul className="space-y-1.5 text-sm">{(lang === "zh" ? ZH_CHECKS : EN_TIPS).map((t) => <li key={t}>☐ {t}</li>)}</ul>
+        <Card title="Delivery checklist">
+          <ul className="space-y-1.5 text-sm">{EN_TIPS.map((t) => <li key={t}>☐ {t}</li>)}</ul>
         </Card>
-        <Card title={lang === "zh" ? "数字口径核对" : "Numbers you may cite"}>
+        <Card title="Numbers you may cite">
           {nums.length === 0 ? <p className="text-sm text-muted">No numbers recorded.</p> : (
             <ul className="space-y-2 text-sm">
               {nums.map((a: any) => (
@@ -259,7 +253,7 @@ function LangView({ lang, data, id, reload }: { lang: "zh" | "en"; data: any; id
                   <div>{a.statement}{a.value ? <>: <b>{a.value}</b></> : null}</div>
                   <div className="mt-0.5 flex flex-wrap gap-1">
                     <VerificationBadge status={a.verification_status} />
-                    {a.conflict_group && <Badge color="amber">与其他数字冲突</Badge>}
+                    {a.conflict_group && <Badge color="amber">Conflicts with another figure</Badge>}
                     {a.source_ref?.document && <span className="text-[11px] text-muted">{a.source_ref.document}</span>}
                   </div>
                 </li>

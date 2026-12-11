@@ -2,7 +2,7 @@
 # Paste your Anthropic API key (hidden input) and store it in career-intelligence/.env (chmod 600, git-ignored).
 cd "$(dirname "$0")/../.." || exit 1
 [ -f .env ] || cp .env.example .env
-print -n "Paste your Anthropic API key (input hidden), then press Enter / 粘贴 API key 后按回车: "
+print -n "Paste your Anthropic API key (input hidden), then press Enter: "
 read -rs KEY
 print
 KEY="${KEY//[[:space:]]/}"

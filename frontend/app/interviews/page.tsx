@@ -49,8 +49,8 @@ export default function Interviews() {
                     <Link href={`/interviews/${iv.id}`} className="font-medium hover:text-accent">
                       {iv.company_name}
                     </Link>{" "}
-                    <Badge color={iv.language === "zh" ? "amber" : "blue"}>{iv.language === "zh" ? "中文" : iv.language === "mixed" ? "中英" : "EN"}</Badge> <OriginBadge origin={iv.data_origin} />
-                    {iv.notes?.includes("[auto-import 待确认]") && <Badge color="amber">Granola 自动导入 · 待确认</Badge>}
+                    <OriginBadge origin={iv.data_origin} />
+                    {iv.notes?.includes("[auto-import: needs review]") && <Badge color="amber">Auto-imported · needs review</Badge>}
                     <div className="text-xs text-muted">{iv.position}</div>
                   </td>
                   <td className="px-2">{iv.job_function}</td>

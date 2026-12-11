@@ -6,8 +6,7 @@ import { useEffect, useRef, useState } from "react";
  * Costs no AI tokens. In Chrome the audio is processed by Google's speech service; Safari uses Apple's.
  * Appends recognised text to the parent via onText(finalChunk).
  */
-export function VoiceInput({ onText, defaultLang = "zh" }: { onText: (t: string) => void; defaultLang?: "zh" | "en" }) {
-  const [lang, setLang] = useState<"zh" | "en">(defaultLang);
+export function VoiceInput({ onText }: { onText: (t: string) => void }) {
   const [on, setOn] = useState(false);
   const [interim, setInterim] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -20,10 +19,10 @@ export function VoiceInput({ onText, defaultLang = "zh" }: { onText: (t: string)
     return () => { want.current = false; rec.current?.stop(); };
   }, []);
 
-  const start = (l = lang) => {
+  const start = () => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     const r = new SR();
-    r.lang = l === "zh" ? "zh-CN" : "en-US";
+    r.lang = "en-US";
     r.continuous = true;
     r.interimResults = true;
     r.onresult = (e: any) => {
@@ -37,7 +36,7 @@ export function VoiceInput({ onText, defaultLang = "zh" }: { onText: (t: string)
     };
     r.onerror = (e: any) => {
       if (e.error === "no-speech" || e.error === "aborted") return;
-      setErr(e.error === "not-allowed" ? "麦克风权限被拒绝 — 在浏览器地址栏允许麦克风" : `语音识别出错：${e.error}`);
+      setErr(e.error === "not-allowed" ? "Microphone permission denied — allow the microphone in your browser’s address bar" : `Speech recognition error: ${e.error}`);
       want.current = false;
       setOn(false);
     };
@@ -49,28 +48,17 @@ export function VoiceInput({ onText, defaultLang = "zh" }: { onText: (t: string)
     setOn(true);
   };
   const stop = () => { want.current = false; rec.current?.stop(); };
-  const switchLang = (l: "zh" | "en") => {
-    setLang(l);
-    if (on) { want.current = false; rec.current?.stop(); setTimeout(() => start(l), 300); }
-  };
 
-  if (!supported) return <p className="text-xs text-muted">这个浏览器不支持语音输入，请用 Chrome 或 Safari 打开。</p>;
+  if (!supported) return <p className="text-xs text-muted">This browser does not support voice input. Open the app in Chrome or Safari.</p>;
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => (on ? stop() : start())}
           className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition ${on ? "bg-red-600 animate-pulse" : "bg-accent hover:opacity-90"}`}>
           <span className={`h-2.5 w-2.5 rounded-full ${on ? "bg-white" : "bg-white/80"}`} />
-          {on ? "停止录音" : "🎙 语音回答"}
+          {on ? "Stop recording" : "🎙 Answer by voice"}
         </button>
-        <div className="inline-flex overflow-hidden rounded-full border border-border text-xs">
-          {(["zh", "en"] as const).map((l) => (
-            <button key={l} type="button" onClick={() => switchLang(l)} className={`px-3 py-1 ${lang === l ? "bg-foreground text-white" : "text-muted"}`}>
-              {l === "zh" ? "中文" : "English"}
-            </button>
-          ))}
-        </div>
-        <span className="text-[11px] text-muted">浏览器自带识别 · 不耗 AI token · Chrome 会把音频交给 Google 语音服务识别</span>
+        <span className="text-[11px] text-muted">Uses your browser’s built-in speech recognition · no AI tokens · Chrome sends the audio to Google’s speech service</span>
       </div>
       {interim && <p className="text-sm italic text-muted">…{interim}</p>}
       {err && <p className="text-xs text-red-600">{err}</p>}

@@ -59,7 +59,7 @@ export function TagEditor({ value, onChange }: { value: string[]; onChange: (tag
     <div className="flex flex-wrap items-center gap-1.5">
       {all.map((t) => <TagChip key={t} tag={t} active={value.includes(t)} onClick={() => toggle(t)} />)}
       <form className="inline-flex" onSubmit={(e) => { e.preventDefault(); const t = custom.trim(); if (t && !value.includes(t)) onChange([...value, t]); setCustom(""); }}>
-        <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="+ 自定义标签" className="w-28 rounded-full border border-dashed border-border bg-transparent px-2 py-0.5 text-[11px] outline-none focus:border-accent" />
+        <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="+ Custom tag" className="w-28 rounded-full border border-dashed border-border bg-transparent px-2 py-0.5 text-[11px] outline-none focus:border-accent" />
       </form>
     </div>
   );

@@ -126,19 +126,19 @@ function ByCompany({ cases }: { cases: any[] }) {
   const tags = Object.keys(tagCount).sort((a, b) => tagCount[b] - tagCount[a]);
   const shown = sel.length ? cases.filter((c) => (c.tags || []).some((t: string) => sel.includes(t))) : cases;
   const groups: Record<string, any[]> = {};
-  shown.forEach((c) => (groups[c.company_name || "未填公司"] ||= []).push(c));
+  shown.forEach((c) => (groups[c.company_name || "No company"] ||= []).push(c));
   const companies = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
   const toggle = (t: string) => setSel(sel.includes(t) ? sel.filter((x) => x !== t) : [...sel, t]);
   return (
     <div className="space-y-6">
       <div className="space-y-2 rounded-xl border border-border bg-surface p-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs text-muted">按标签筛选</span>
-          <button type="button" onClick={() => setSel([])} className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${sel.length ? "border-border text-muted" : "border-[#1f1e1d] bg-[#1f1e1d] text-white"}`}>全部 {cases.length}</button>
+          <span className="mr-1 text-xs text-muted">Filter by tag</span>
+          <button type="button" onClick={() => setSel([])} className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${sel.length ? "border-border text-muted" : "border-[#1f1e1d] bg-[#1f1e1d] text-white"}`}>All {cases.length}</button>
           {tags.map((t) => <TagChip key={t} tag={t} count={tagCount[t]} active={!sel.length || sel.includes(t)} onClick={() => toggle(t)} />)}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs text-muted">跳到公司</span>
+          <span className="mr-1 text-xs text-muted">Jump to company</span>
           {companies.map((co) => (
             <a key={co} href={`#co-${co}`} className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium hover:opacity-80"
               style={{ borderColor: tint(companyColor(co), 0.4), background: tint(companyColor(co), 0.08), color: companyColor(co) }}>
@@ -156,7 +156,7 @@ function ByCompany({ cases }: { cases: any[] }) {
               <CompanyDot name={co} size={32} />
               <div>
                 <div className="text-base font-semibold" style={{ color }}>{co}</div>
-                <div className="text-xs text-muted">{groups[co].length} 个 case</div>
+                <div className="text-xs text-muted">{groups[co].length} {groups[co].length === 1 ? "case" : "cases"}</div>
               </div>
               <div className="ml-auto flex flex-wrap gap-1">{coTags.map((t) => <TagChip key={t} tag={t} />)}</div>
             </div>
@@ -172,7 +172,7 @@ function ByCompany({ cases }: { cases: any[] }) {
                   <p className="mt-1 line-clamp-2 text-sm text-[#52514e]">{c.problem || c.objective || c.business_context}</p>
                   <div className="mt-2 flex flex-wrap gap-1">
                     {(c.tags || []).map((t: string) => <TagChip key={t} tag={t} />)}
-                    {!(c.tags || []).length && <span className="text-[11px] text-muted">还没有标签 — 打开 case 添加</span>}
+                    {!(c.tags || []).length && <span className="text-[11px] text-muted">No tags yet — open the case to add some</span>}
                   </div>
                   <Completeness c={c} color={color} />
                 </Link>

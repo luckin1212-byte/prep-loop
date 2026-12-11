@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, qs } from "@/lib/api";
-import { useApi, useOrigin } from "@/lib/hooks";
+import { useApi, useEffectiveOrigin, useOrigin } from "@/lib/hooks";
 import { Badge, Button, Card, ErrorBox, Loading, OriginBadge, PageHeader, Score, Select, cx, fmtDate } from "@/components/ui";
 
 const MODES: { key: string; title: string; desc: string }[] = [
@@ -21,7 +21,7 @@ const MODES: { key: string; title: string; desc: string }[] = [
 export default function PracticeHome() {
   const router = useRouter();
   const { origin } = useOrigin();
-  const effOrigin = origin === "all" ? "real" : origin;
+  const effOrigin = useEffectiveOrigin() || "demo";
   const [mode, setMode] = useState("weakness");
   const [socratic, setSocratic] = useState(true);
   const [params, setParams] = useState<Record<string, string>>({});
